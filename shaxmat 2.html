@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Shaxmat O‘yini</title>
+<style>
+body { display:flex; justify-content:center; align-items:center; height:100vh; background:#f0f0f0; font-family:Arial,sans-serif; }
+table { border-collapse:collapse; }
+td { width:60px; height:60px; text-align:center; vertical-align:middle; font-size:40px; cursor:pointer; }
+.white { background:#eee; }
+.black { background:#666; color:white; }
+.selected { outline:3px solid red; }
+</style>
+</head>
+<body>
+<table id="board"></table>
+<script>
+var board = document.getElementById('board');
+var gameBoard = [];
+var selected = null;
+
+// To‘liq yangi board yaratish
+var initialBoard = [
+ ['♜','♞','♝','♛','♚','♝','♞','♜'],
+ ['♟','♟','♟','♟','♟','♟','♟','♟'],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['♙','♙','♙','♙','♙','♙','♙','♙'],
+ ['♖','♘','♗','♕','♔','♗','♘','♖']
+];
+
+// Copy board
+for(var i=0;i<8;i++){
+  gameBoard[i]=[];
+  for(var j=0;j<8;j++){
+    gameBoard[i][j]=initialBoard[i][j];
+  }
+}
+
+// Render board
+function renderBoard(){
+  board.innerHTML='';
+  for(var i=0;i<8;i++){
+    var row = document.createElement('tr');
+    for(var j=0;j<8;j++){
+      var cell = document.createElement('td');
+      cell.className = (i+j)%2===0?'white':'black';
+      cell.innerHTML = gameBoard[i][j];
+      cell.dataset.row = i;
+      cell.dataset.col = j;
+      if(selected && selected.row==i && selected.col==j) cell.className += ' selected';
+      cell.onclick = cellClick;
+      row.appendChild(cell);
+    }
+    board.appendChild(row);
+  }
+}
+
+// Simple white/black helpers
+function isWhite(p){ return ['♙','♖','♘','♗','♕','♔'].indexOf(p)>=0; }
+function isBlack(p){ return ['♟','♜','♞','♝','♛','♚'].indexOf(p)>=0; }
+
+// Valid moves (simplified)
+function validMoves(r,c){
+  var p=gameBoard[r][c];
+  var moves=[];
+  if(p==='♙'){ if(r>0 && gameBoard[r-1][c]==='') moves.push({row:r-1,col:c});
+               if(r===6 && gameBoard[4][c]==='') moves.push({row:4,col:c});
+               if(r>0 && c>0 && isBlack(gameBoard[r-1][c-1])) moves.push({row:r-1,col:c-1});
+               if(r>0 && c<7 && isBlack(gameBoard[r-1][c+1])) moves.push({row:r-1,col:c+1}); }
+  else if(p==='♟'){ if(r<7 && gameBoard[r+1][c]==='') moves.push({row:r+1,col:c});
+                     if(r===1 && gameBoard[3][c]==='') moves.push({row:3,col:c});
+                     if(r<7 && c>0 && isWhite(gameBoard[r+1][c-1])) moves.push({row:r+1,col:c-1});
+                     if(r<7 && c<7 && isWhite(gameBoard[r+1][c+1])) moves.push({row:r+1,col:c+1}); }
+  else if(p==='♘'||p==='♞'){ var dirs=[[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2],[1,-2],[2,-1]];
+    for(var k=0;k<dirs.length;k++){
+      var rr=r+dirs[k][0],cc=c+dirs[k][1];
+      if(rr>=0 && rr<8 && cc>=0 && cc<8){
+        if(p==='♘' && !isWhite(gameBoard[rr][cc])) moves.push({row:rr,col:cc});
+        if(p==='♞' && !isBlack(gameBoard[rr][cc])) moves.push({row:rr,col:cc});
+      }
+    }
+  }
+  return moves;
+}
+
+// Click handler
+function cellClick(){
+  var r=parseInt(this.dataset.row),c=parseInt(this.dataset.col),p=gameBoard[r][c];
+  if(selected){
+    var moves=validMoves(selected.row,selected.col);
+    var canMove=false;
+    for(var i=0;i<moves.length;i++){ if(moves[i].row==r && moves[i].col==c) canMove=true; }
+    if(canMove){ gameBoard[r][c]=gameBoard[selected.row][selected.col]; gameBoard[selected.row][selected.col]=''; selected=null; renderBoard(); setTimeout(aiMove,300);}
+    else{ selected=null; renderBoard(); }
+  } else if(p!==''){ if(isWhite(p)) selected={row:r,col:c}; renderBoard(); }
+}
+
+// AI move
+function aiMove(){
+  var moves=[];
+  for(var i=0;i<8;i++){ for(var j=0;j<8;j++){
+    if(isBlack(gameBoard[i][j])){
+      var m=validMoves(i,j);
+      for(var k=0;k<m.length;k++){ moves.push({from:{row:i,col:j},to:m[k]}); }
+    }
+  }}
+  if(moves.length>0){ var mv=moves[Math.floor(Math.random()*moves.length)];
+    gameBoard[mv.to.row][mv.to.col]=gameBoard[mv.from.row][mv.from.col];
+    gameBoard[mv.from.row][mv.from.col]='';
+    renderBoard();
+  }
+}renderBoard();
+</script>
+</body>
+</html>
